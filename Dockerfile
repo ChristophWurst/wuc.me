@@ -1,11 +1,13 @@
-FROM jekyll/builder:4 AS BUILDER
-RUN mkdir /srv/wuc.me
-RUN chown -R jekyll:jekyll /srv/wuc.me
+FROM ruby:3.3-slim AS builder
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential git \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv/wuc.me
-COPY --chown=jekyll:jekyll . .
-RUN jekyll build
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+COPY . .
+RUN JEKYLL_ENV=production bundle exec jekyll build
 
-FROM nginx
+FROM nginx:alpine
 EXPOSE 80
-COPY --from=BUILDER /srv/wuc.me/_site /usr/share/nginx/html
-
+COPY --from=builder /srv/wuc.me/_site /usr/share/nginx/html
